@@ -1,15 +1,3 @@
-# SKM PUPR Barito Kuala — versi Vercel
-
-Konversi dari Google Apps Script + Google Sheets menjadi aplikasi Node.js + Postgres yang berjalan di Vercel.
-
-```
-public/index.html   Frontend (sama seperti sebelumnya; google.script.run diganti fetch)
-api/rpc.js          Satu endpoint serverless: POST /api/rpc { fn, args }
-lib/handlers.js     Semua fungsi backend (port dari Code.js)
-lib/dashboard.js    Perhitungan IKM / mutu / tren (fungsi murni, ada tesnya)
-lib/auth.js         Hash password (scrypt) & token sesi bertanda tangan
-lib/db.js           Koneksi Postgres + pembuatan tabel otomatis
-```
 
 ## Deploy
 
