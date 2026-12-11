@@ -41,9 +41,3 @@ insert into admin(username, password_hash, nama, kat)
 values ('sktr', '<hasil hash>', 'Admin SKTR', 'K1');
 ```
 
-## Perbedaan dari versi Apps Script
-
-- Database: Google Sheets → Postgres. Data lama **tidak** ikut pindah otomatis.
-- Sesi login: token bertanda tangan (berlaku 6 jam), bukan `CacheService`. Logout menghapus token di browser; token tidak bisa dicabut dari server sebelum kedaluwarsa.
-- Password: scrypt. Hash SHA-256 lama dari Apps Script tetap diterima dan diperbarui otomatis saat login.
-- Jawaban kini menyimpan skala maksimum (4 atau 5) saat diisi, sehingga perhitungan tetap benar walau pertanyaan kemudian dihapus.
