@@ -1,0 +1,16 @@
+{
+  "name": "skm-pupr-batola",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SKM Dinas PUPR Barito Kuala - versi Vercel (Node.js + Postgres)",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "vercel dev",
+    "test": "node test/dashboard.test.js && node test/validate.test.js",
+    "hash": "node scripts/hash-password.js"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0"
+  }
+}
