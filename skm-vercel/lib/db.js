@@ -1,0 +1,106 @@
+import { neon } from '@neondatabase/serverless';
+import crypto from 'node:crypto';
+import { KATEGORI, UNSUR, LABEL_DEFAULT, SKTR } from './config.js';
+
+let _sql;
+export async function q(text, params = []) {
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL belum diatur.');
+  _sql ??= neon(process.env.DATABASE_URL);
+  return _sql.query(text, params);
+}
+
+export const uid = () => crypto.randomUUID().slice(0, 8).toUpperCase();
+
+const DDL = [
+  `create table if not exists kategori (
+     id text primary key,
+     nama text not null)`,
+  `create table if not exists pertanyaan (
+     id text primary key,
+     kategori text not null references kategori(id),
+     teks text not null,
+     labels text[] not null,          -- urutan: nilai 5,4,3,2,1 (label ke-5 boleh kosong = 4 pilihan)
+     urutan int not null default 0,
+     aktif boolean not null default true)`,
+  `create table if not exists responden (
+     id text primary key,
+     waktu_isi timestamptz not null default now(),
+     tanggal date not null,           -- tanggal menerima layanan
+     nama text not null,
+     jk text not null,
+     telp text not null default '',
+     usia int not null,
+     pendidikan text not null,
+     pekerjaan text not null,
+     kategori text not null references kategori(id),
+     saran text not null default '')`,
+  `create table if not exists jawaban (
+     id bigserial primary key,
+     resp_id text not null references responden(id) on delete cascade,
+     kategori text not null,
+     pertanyaan_id text not null,     -- tanpa FK: jawaban lama tetap ada walau pertanyaan dihapus
+     pertanyaan text not null,
+     nilai int not null,
+     maks int not null,
+     label text not null default '')`,
+  `create table if not exists admin (
+     username text primary key,       -- disimpan huruf kecil
+     password_hash text not null,
+     nama text not null default '',
+     kat text not null default 'ALL')`, // 'ALL' = semua bidang, atau ID kategori (mis. K1)
+  `create table if not exists meta (
+     k text primary key,
+     v text not null)`,
+  `create table if not exists login_fail (
+     k text primary key,
+     n int not null,
+     first_at timestamptz not null default now())`,
+  `create index if not exists responden_kat_idx on responden(kategori, waktu_isi desc)`,
+  `create index if not exists jawaban_resp_idx on jawaban(resp_id)`,
+  `create index if not exists jawaban_kat_idx on jawaban(kategori)`
+];
+
+let ready;
+/** Membuat tabel + data awal sekali saja (padanan setup_() di Apps Script). */
+export function ensureSchema() {
+  ready ??= (async () => {
+    let done = [];
+    try { done = await q(`select v from meta where k = 'ready'`); } catch { /* tabel belum ada */ }
+    if (done.length) return;
+
+    for (const s of DDL) await q(s);
+
+    const ks = await q('select 1 from kategori limit 1');
+    if (!ks.length) {
+      await q(
+        'insert into kategori(id, nama) select * from unnest($1::text[], $2::text[])',
+        [KATEGORI.map(k => k[0]), KATEGORI.map(k => k[1])]
+      );
+    }
+
+    const ps = await q('select 1 from pertanyaan limit 1');
+    if (!ps.length) {
+      const rows = [];
+      for (const [kid] of KATEGORI) {
+        if (kid === 'K1') SKTR.forEach(([t, labs], i) => rows.push([uid(), kid, t, labs, i + 1]));
+        else UNSUR.forEach((t, i) => rows.push([uid(), kid, t, LABEL_DEFAULT, i + 1]));
+      }
+      for (const r of rows) {
+        await q('insert into pertanyaan(id, kategori, teks, labels, urutan) values ($1,$2,$3,$4,$5)', r);
+      }
+    }
+
+    await q(`insert into meta(k, v) values ('qver','1'), ('dver','1'), ('ready','1') on conflict (k) do nothing`);
+  })().catch(e => { ready = undefined; throw e; });
+  return ready;
+}
+
+/** Naikkan penanda versi (dipakai polling "realtime" di frontend). */
+export const bump = key =>
+  q(`insert into meta(k, v) values ($1, '1')
+     on conflict (k) do update set v = (meta.v::bigint + 1)::text`, [key]);
+
+export const getMeta = async key => {
+  const r = await q('select v from meta where k = $1', [key]);
+  return r.length ? String(r[0].v) : '0';
+};
