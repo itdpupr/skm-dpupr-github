@@ -19,7 +19,9 @@ export default async function handler(req, res) {
 
     let result;
     // Di Vercel, header ini diisi platform (bukan oleh klien).
-    const ip = String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
+    const ip = String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || 'unknown')
+      .split(',')[0]
+      .trim();
     if (has(PUBLIC_FNS, fn)) {
       result = await PUBLIC_FNS[fn](...(fn === 'submitSurvey' || fn === 'adminLogin' ? [ip, ...args] : args));
     } else if (has(ADMIN_FNS, fn)) {

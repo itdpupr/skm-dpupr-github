@@ -1,31 +1,41 @@
+# SKM Dinas PUPR Barito Kuala
 
-## Deploy
+Aplikasi Survei Kepuasan Masyarakat untuk layanan tata ruang, bangunan gedung, dan peil banjir.
+Masyarakat mengisi survei lewat ponsel atau QR di loket, lalu petugas memantau hasilnya di halaman admin.
 
-1. **Database.** Di dashboard Vercel: *Storage → Create → Neon (Postgres)* dan hubungkan ke project.
-   Variabel `DATABASE_URL` terisi otomatis. (Boleh juga Postgres lain, selama memakai Neon driver/URL Neon.)
-2. **Environment Variables** (Project → Settings → Environment Variables):
-   | Nama | Isi |
-   |---|---|
-   | `SESSION_SECRET` | string acak panjang: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
-   | `ADMIN_USERNAME` | mis. `admin` |
-   | `ADMIN_PASSWORD` | password admin utama (tidak lagi tertulis di kode) |
-3. **Deploy**: push ke GitHub lalu *Import Project* di Vercel, atau jalankan `npx vercel --prod`.
-4. Buka situs. Tabel dan 3 kategori + pertanyaan bawaan dibuat otomatis pada permintaan pertama.
-   Akun admin dibuat saat login pertama dari `ADMIN_USERNAME` / `ADMIN_PASSWORD`.
+## Yang bisa dilakukan
 
-Uji lokal: `npm install`, salin `.env.example` ke `.env`, lalu `npx vercel dev`.
-Tes logika: `npm test`.
+- **Dashboard:** nilai IKM per periode, target tahunan, dan perbandingan dengan periode sebelumnya.
+- **Tindak Lanjut:** setiap saran bisa diberi status, penanggung jawab, dan catatan.
+- **Data Responden:** daftar isian dan unduhan CSV.
+- **Pengaturan:** pertanyaan, akun admin, QR Code, dan riwayat aktivitas.
+- **Hasil untuk publik:** `/ringkasan.html`, hanya angka rekap.
 
-## Admin per bidang
+## Memasang di Vercel
 
-Frontend mendukung admin yang hanya memegang satu kategori (`kat` = `K1`, `K2`, atau `K3`); `ALL` = semua bidang.
-Superadmin (`ADMIN_USERNAME`) dapat mengelolanya di tab **Kelola Admin**. Cara manual lewat SQL:
+1. Impor repositori ke Vercel, lalu hubungkan database Neon (Storage → Neon).
+2. Isi Environment Variables:
+
+| Nama | Keterangan |
+|---|---|
+| `SESSION_SECRET` | Teks acak yang panjang |
+| `ADMIN_USERNAME` | Akun utama (superadmin) |
+| `ADMIN_PASSWORD` | Password awal akun utama |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | Opsional, untuk CAPTCHA |
+| `SURVEY_MAX_PER_JAM` | Opsional, batas kiriman per jaringan (bawaan 20) |
+| `RETENSI_HARI` | Opsional, bawaan 183 hari |
+
+3. Deploy. Tabel database disiapkan otomatis saat pertama kali dibuka.
+
+## Data pribadi
+
+Setelah 6 bulan, nama dan nomor telepon responden diganti secara permanen saat ada admin yang masuk.
+Jawaban survei tetap tersimpan. Cadangkan lebih dulu jika data tersebut masih diperlukan.
+
+## Untuk pengembang
 
 ```bash
-npm run hash -- "passwordnya"      # menghasilkan nilai password_hash
+npm install
+npm test
+npx vercel dev
 ```
-```sql
-insert into admin(username, password_hash, nama, kat)
-values ('sktr', '<hasil hash>', 'Admin SKTR', 'K1');
-```
-
