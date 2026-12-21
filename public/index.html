@@ -398,6 +398,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
     <button data-t="quest">Pertanyaan</button>
     <button data-t="resp">Data Responden</button>
     <button data-t="acc">Akun</button>
+    <button data-t="audit" class="hidden">Audit Log</button>
   </div>
 
   <div id="t-dash" class="pane"></div>
@@ -435,6 +436,10 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
     </div>
   </div>
 
+  <div id="t-audit" class="pane hidden">
+    <div class="card"><h3>Audit Log (200 terbaru)</h3><div id="auditIsi" style="overflow:auto"></div></div>
+  </div>
+
   <div id="t-acc" class="pane hidden">
     <div class="card" style="max-width:420px">
       <h3>Ubah Password</h3>
@@ -463,19 +468,15 @@ function ambilCaptcha(){
   s.onload=()=>{capId=turnstile.render(box,{sitekey:key})};document.head.appendChild(s);
 }catch(e){}})();
 function auditUI(tampil){
-  document.getElementById('auditBox')?.remove();
-  if(!tampil)return;
-  const box=document.createElement('div');box.id='auditBox';box.style.marginTop='16px';
-  box.innerHTML='<button class="s sm">Lihat Audit Log</button><div style="overflow:auto;max-height:420px"></div>';
-  document.getElementById('btnPw').parentElement.after(box);
-  const isi=box.lastChild;
-  box.firstChild.onclick=async()=>{
-    isi.textContent='Memuat…';
-    try{const r=await api('adminGetAudit',token);
-      isi.innerHTML=r.length?'<table><tr><th>Waktu (WITA)</th><th>Admin</th><th>Aksi</th><th>Target</th><th>Detail</th></tr>'+
-        r.map(x=>`<tr><td>${esc(x.waktu)}</td><td>${esc(x.username)}</td><td>${esc(x.aksi)}</td><td>${esc(x.target)}</td><td>${esc(x.detail==='null'?'':x.detail)}</td></tr>`).join('')+'</table>':'Belum ada catatan.';
-    }catch(e){isi.textContent=e.message}
-  };
+  document.querySelector('#tabs [data-t="audit"]').classList.toggle('hidden',!tampil);
+  if(!tampil){$('t-audit').classList.add('hidden');$('auditIsi').textContent=''}
+}
+async function loadAudit(){
+  const isi=$('auditIsi');isi.textContent='Memuat…';
+  try{const r=await api('adminGetAudit',token);
+    isi.innerHTML=r.length?'<table><tr><th>Waktu (WITA)</th><th>Admin</th><th>Aksi</th><th>Target</th><th>Detail</th></tr>'+
+      r.map(x=>`<tr><td>${esc(x.waktu)}</td><td>${esc(x.username)}</td><td>${esc(x.aksi)}</td><td>${esc(x.target)}</td><td>${esc(x.detail==='null'?'':x.detail)}</td></tr>`).join('')+'</table>':'Belum ada catatan.';
+  }catch(e){if(/SESSION/.test(e.message||''))logout(true);else isi.textContent=e.message}
 }
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Pengganti google.script.run: memanggil backend Vercel di /api/rpc */
@@ -681,8 +682,8 @@ $('tabs').onclick=e=>{if(e.target.dataset.t&&e.target.dataset.t!==curTab)tab(e.t
 function tab(t){
   curTab=t;
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  ['dash','quest','resp','acc'].forEach(x=>$('t-'+x).classList.toggle('hidden',x!==t));
-  if(t==='dash'){loadDash();requestAnimationFrame(resizeCharts)}if(t==='resp')loadResp();if(t==='quest')loadQ();
+  ['dash','quest','resp','acc','audit'].forEach(x=>$('t-'+x).classList.toggle('hidden',x!==t));
+  if(t==='dash'){loadDash();requestAnimationFrame(resizeCharts)}if(t==='resp')loadResp();if(t==='quest')loadQ();if(t==='audit')loadAudit();
 }
 
 /* Realtime: polling ringan, data berat hanya diambil jika versi berubah */
