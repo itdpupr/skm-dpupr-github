@@ -1602,7 +1602,12 @@
         }
       }
     </style>
-  </head>
+  <style>
+  @media print {
+    #periode { display: none !important; }
+  }
+</style>
+</head>
   <body class="loading pre">
     <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
       <defs>
@@ -3162,8 +3167,12 @@
       window.addEventListener('beforeprint', () => {
         if (!token || $('t-dash').classList.contains('hidden') || !$('phKat')) return;
         $('phKat').textContent = DD ? DD.kategori.nama : ADM.katNama;
+        const tgl = (t) => new Date(t + 'T00:00:00').toLocaleDateString('id-ID', { dateStyle: 'long' });
+        const periode = PERIODE.dari && PERIODE.sampai ? tgl(PERIODE.dari) + ' – ' + tgl(PERIODE.sampai) : 'Semua data';
         $('phTgl').textContent =
-          'Dicetak: ' +
+          'Periode: ' +
+          periode +
+          ' · Dicetak: ' +
           new Date().toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'short' }) +
           ' oleh ' +
           ADM.nama;
