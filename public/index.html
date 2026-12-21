@@ -475,7 +475,7 @@ async function loadAudit(){
   const isi=$('auditIsi');isi.textContent='Memuat…';
   try{const r=await api('adminGetAudit',token);
     isi.innerHTML=r.length?'<table><tr><th>Waktu (WITA)</th><th>Admin</th><th>Aksi</th><th>Target</th><th>Detail</th></tr>'+
-      r.map(x=>`<tr><td>${esc(x.waktu)}</td><td>${esc(x.username)}</td><td>${esc(x.aksi)}</td><td>${esc(x.target)}</td><td>${esc(x.detail==='null'?'':x.detail)}</td></tr>`).join('')+'</table>':'Belum ada catatan.';
+      r.map(x=>`<tr><td>${esc(x.waktu)}</td><td>${esc(x.username)}</td><td>${esc(x.aksi)}</td><td>${esc(x.target)}</td><td style="max-width:360px;overflow-wrap:anywhere">${esc(x.detail==='null'?'':x.detail)}</td></tr>`).join('')+'</table>':'Belum ada catatan.';
   }catch(e){if(/SESSION/.test(e.message||''))logout(true);else isi.textContent=e.message}
 }
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
