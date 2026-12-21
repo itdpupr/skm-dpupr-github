@@ -1,4 +1,4 @@
-import { PUBLIC_FNS, ADMIN_FNS, adminLogout, authenticate, ensureSchema } from '../lib/handlers.js';
+import { PUBLIC_FNS, ADMIN_FNS, authenticate, ensureSchema } from '../lib/handlers.js';
 import { AppError, SessionError } from '../lib/auth.js';
 
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -18,10 +18,10 @@ export default async function handler(req, res) {
     await ensureSchema();
 
     let result;
-    if (fn === 'adminLogout') {
-      result = await adminLogout();
-    } else if (has(PUBLIC_FNS, fn)) {
-      result = await PUBLIC_FNS[fn](...args);
+    // Di Vercel, header ini diisi platform (bukan oleh klien).
+    const ip = String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
+    if (has(PUBLIC_FNS, fn)) {
+      result = await PUBLIC_FNS[fn](...(fn === 'submitSurvey' || fn === 'adminLogin' ? [ip, ...args] : args));
     } else if (has(ADMIN_FNS, fn)) {
       const [token, ...rest] = args;
       const admin = await authenticate(token);

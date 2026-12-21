@@ -450,6 +450,33 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 
 <script>
 const $=id=>document.getElementById(id);
+let capId=null;
+function ambilCaptcha(){
+  if(capId===null)return '';
+  const t=turnstile.getResponse(capId)||'';setTimeout(()=>turnstile.reset(capId),0);return t;
+}
+(async()=>{try{
+  const r=await fetch('/api/rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fn:'getInit',args:[]})}).then(x=>x.json());
+  const key=r.result&&r.result.captchaKey;if(!key)return;
+  const box=document.createElement('div');document.getElementById('setuju').closest('label').after(box);
+  const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  s.onload=()=>{capId=turnstile.render(box,{sitekey:key})};document.head.appendChild(s);
+}catch(e){}})();
+function auditUI(tampil){
+  document.getElementById('auditBox')?.remove();
+  if(!tampil)return;
+  const box=document.createElement('div');box.id='auditBox';box.style.marginTop='16px';
+  box.innerHTML='<button class="s sm">Lihat Audit Log</button><div style="overflow:auto;max-height:420px"></div>';
+  document.getElementById('btnPw').parentElement.after(box);
+  const isi=box.lastChild;
+  box.firstChild.onclick=async()=>{
+    isi.textContent='Memuat…';
+    try{const r=await api('adminGetAudit',token);
+      isi.innerHTML=r.length?'<table><tr><th>Waktu (WITA)</th><th>Admin</th><th>Aksi</th><th>Target</th><th>Detail</th></tr>'+
+        r.map(x=>`<tr><td>${esc(x.waktu)}</td><td>${esc(x.username)}</td><td>${esc(x.aksi)}</td><td>${esc(x.target)}</td><td>${esc(x.detail==='null'?'':x.detail)}</td></tr>`).join('')+'</table>':'Belum ada catatan.';
+    }catch(e){isi.textContent=e.message}
+  };
+}
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Pengganti google.script.run: memanggil backend Vercel di /api/rpc */
 const api=async(fn,...args)=>{
@@ -579,7 +606,7 @@ async function submit(){
   const miss=QS.findIndex(q=>!ANS[q.id]);if(miss>=0){const i=steps.findIndex(x=>x.q&&x.q.id===QS[miss].id);goStep(i,-1);return setTimeout(()=>msg('m1','Pertanyaan '+(miss+1)+' belum dijawab.'),450)}
   $('btnNext').disabled=true;
   try{await api('submitSurvey',{tanggal:$('tgl').value,nama:$('nama').value,jk:$('jk').value,telp:$('telp').value,usia:$('usia').value,
-      pendidikan:$('pend').value,pekerjaan:$('kerja').value,kategori:selKat,saran:$('saran').value,jawaban:ANS,setuju:$('setuju').checked});
+      pendidikan:$('pend').value,pekerjaan:$('kerja').value,kategori:selKat,saran:$('saran').value,jawaban:ANS,setuju:$('setuju').checked,captcha:ambilCaptcha()});
     const w=$('wiz');w.style.transition='opacity .25s,transform .25s';w.style.opacity=0;w.style.transform='translateY(-10px)';
     setTimeout(()=>{w.classList.add('hidden');w.style.opacity=w.style.transform='';$('s3').classList.remove('hidden');$('topbar').classList.add('hidden');toTop()},260);
   }catch(e){msg('m1',e.message)}finally{$('btnNext').disabled=false}
@@ -623,7 +650,7 @@ $('lp').onkeydown=e=>{if(e.key==='Enter')$('btnLogin').click()};
 $('lu').onkeydown=e=>{if(e.key==='Enter')$('lp').focus()};
 $('btnLogin').onclick=async()=>{
   msg('m3','');$('btnLogin').disabled=true;
-  try{const r=await api('adminLogin',$('lu').value.trim(),$('lp').value);token=r.token;ADM=r;
+  try{const r=await api('adminLogin',$('lu').value.trim(),$('lp').value);token=r.token;ADM=r;auditUI(r.superadmin);
     $('adm').textContent='Halo, '+r.nama;$('admKat').textContent='Bidang: '+r.katNama;
     $('lp').value='';show('v-admin');initAdmin()}
   catch(e){msg('m3',e.message.replace(/^Error:\s*/,''));const c=$('loginCard');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}
@@ -631,7 +658,7 @@ $('btnLogin').onclick=async()=>{
 };
 async function logout(expired){
   if(token)api('adminLogout',token).catch(()=>{});
-  token=null;ADM=null;stopPoll();Object.values(CH).forEach(c=>c.destroy());CH={};$('t-dash').innerHTML='';
+  token=null;ADM=null;auditUI(false);stopPoll();Object.values(CH).forEach(c=>c.destroy());CH={};$('t-dash').innerHTML='';
   show('v-login');if(expired)msg('m3','Sesi berakhir, silakan login kembali.')
 }
 $('btnLogout').onclick=()=>logout();
@@ -889,7 +916,8 @@ async function loadResp(){
 }
 window.delR=async id=>{if(!confirm('Hapus data responden beserta jawabannya?'))return;
   try{await api('adminDeleteResponse',token,id);loadResp()}catch(e){if(/SESSION/.test(e.message))logout(true);else alert(e.message)}};
-$('btnCsv').onclick=()=>{
+$('btnCsv').onclick=async()=>{
+  try{await api('adminLogExport',token,lastResp.length)}catch(e){toast(e.message);return}
   const h=['Waktu Isi','Tanggal Layanan','Nama','Jenis Kelamin','Telepon','Usia','Pendidikan','Pekerjaan','Kategori','Rata-rata Skor','Saran'];
   const q=v=>{let t=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
   const rows=lastResp.map(x=>[x.waktu,x.tanggal,x.nama,x.jk,x.telp,x.usia,x.pendidikan,x.pekerjaan,x.kategori,x.skor,x.saran].map(q).join(','));
@@ -899,7 +927,7 @@ $('btnCsv').onclick=()=>{
 
 /* ----- Akun ----- */
 $('btnPw').onclick=async()=>{
-  try{await api('adminChangePassword',token,$('po').value,$('pn').value);$('po').value=$('pn').value='';msg('m5','Password berhasil diubah.','ok')}
+  try{token=(await api('adminChangePassword',token,$('po').value,$('pn').value)).token;$('po').value=$('pn').value='';msg('m5','Password berhasil diubah.','ok')}
   catch(e){err('m5',e)}
 };
 </script>
