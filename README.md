@@ -19,7 +19,7 @@ Tes logika: `npm test`.
 ## Admin per bidang
 
 Frontend mendukung admin yang hanya memegang satu kategori (`kat` = `K1`, `K2`, atau `K3`); `ALL` = semua bidang.
-Belum ada layar untuk membuatnya, jadi tambahkan lewat SQL:
+Superadmin (`ADMIN_USERNAME`) dapat mengelolanya di tab **Kelola Admin**. Cara manual lewat SQL:
 
 ```bash
 npm run hash -- "passwordnya"      # menghasilkan nilai password_hash

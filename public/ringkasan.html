@@ -1,0 +1,10 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ringkasan SKM</title><style>body{font-family:sans-serif;max-width:760px;margin:auto;padding:16px}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;padding:8px;text-align:left}</style>
+<h1>Ringkasan Survei Kepuasan Masyarakat</h1><div id="o">Memuat…</div><p><small>Angka disembunyikan (-) bila responden kurang dari 5. <a href="/">Isi survei</a></small></p>
+<script>
+const e=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const tabel=(j,rows,nama)=>`<h2>${j}</h2><table><tr><th></th><th>Responden</th><th>IKM</th></tr>${rows.map(x=>`<tr><td>${e(nama(x.k))}</td><td>${x.n??'-'}</td><td>${x.ikm==null?'-':x.ikm.toFixed(2)}</td></tr>`).join('')}</table>`;
+fetch('/api/rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fn:'getPublicDashboard'})}).then(r=>r.json()).then(({result:d})=>{
+  document.getElementById('o').innerHTML=tabel('Per layanan, '+d.tahun,d.layanan,k=>d.kategori.find(c=>c.id===k)?.nama||k)+tabel('Tren bulanan',d.bulan,k=>k);
+}).catch(()=>{document.getElementById('o').textContent='Data belum dapat dimuat.'});
+</script></html>

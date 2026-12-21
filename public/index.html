@@ -398,6 +398,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
     <button data-t="quest">Pertanyaan</button>
     <button data-t="resp">Data Responden</button>
     <button data-t="acc">Akun</button>
+    <button data-t="users" class="hidden">Kelola Admin</button>
     <button data-t="audit" class="hidden">Audit Log</button>
   </div>
 
@@ -436,6 +437,19 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
     </div>
   </div>
 
+  <div id="t-users" class="pane hidden">
+    <div class="card" style="max-width:420px"><h3 id="uJudul">Tambah Admin</h3>
+      <label class="f">Username</label><input id="uUser" maxlength="50" autocomplete="off">
+      <label class="f">Nama</label><input id="uNama" maxlength="100">
+      <label class="f">Bidang</label><select id="uKat"></select>
+      <label class="f">Password (saat edit: isi hanya untuk reset)</label><input id="uPass" type="password" autocomplete="new-password">
+      <label class="f">Status</label><select id="uAktif"><option value="1">Aktif</option><option value="0">Nonaktif</option></select>
+      <div id="uMsg" class="msg"></div>
+      <div class="row" style="margin-top:14px"><button id="uSave">Simpan</button><button class="s" id="uBatal">Batal</button></div>
+    </div>
+    <div class="card" style="overflow:auto"><div id="uList"></div></div>
+  </div>
+
   <div id="t-audit" class="pane hidden">
     <div class="card"><h3>Audit Log (200 terbaru)</h3><div id="auditIsi" style="overflow:auto"></div></div>
   </div>
@@ -469,6 +483,8 @@ function ambilCaptcha(){
 }catch(e){}})();
 function auditUI(tampil){
   document.querySelector('#tabs [data-t="audit"]').classList.toggle('hidden',!tampil);
+  document.querySelector('#tabs [data-t="users"]').classList.toggle('hidden',!tampil);
+  if(!tampil){$('t-users').classList.add('hidden');$('uList').textContent=''}
   if(!tampil){$('t-audit').classList.add('hidden');$('auditIsi').textContent=''}
 }
 async function loadAudit(){
@@ -682,8 +698,8 @@ $('tabs').onclick=e=>{if(e.target.dataset.t&&e.target.dataset.t!==curTab)tab(e.t
 function tab(t){
   curTab=t;
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  ['dash','quest','resp','acc','audit'].forEach(x=>$('t-'+x).classList.toggle('hidden',x!==t));
-  if(t==='dash'){loadDash();requestAnimationFrame(resizeCharts)}if(t==='resp')loadResp();if(t==='quest')loadQ();if(t==='audit')loadAudit();
+  ['dash','quest','resp','acc','audit','users'].forEach(x=>$('t-'+x).classList.toggle('hidden',x!==t));
+  if(t==='dash'){loadDash();requestAnimationFrame(resizeCharts)}if(t==='resp')loadResp();if(t==='quest')loadQ();if(t==='audit')loadAudit();if(t==='users')loadUsers();
 }
 
 /* Realtime: polling ringan, data berat hanya diambil jika versi berubah */
@@ -926,11 +942,38 @@ $('btnCsv').onclick=async()=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='data-responden-skm.csv';a.click();
 };
 
+/* ----- Kelola Admin ----- */
+let uBaru=true,uData=[];
+function uForm(a){
+  uBaru=!a;$('uJudul').textContent=a?'Edit Admin':'Tambah Admin';
+  opts($('uKat'),[{v:'ALL',t:'Semua Bidang'},...KAT.map(k=>({v:k.id,t:k.nama}))]);
+  $('uUser').value=a?a.username:'';$('uUser').disabled=!!a;$('uNama').value=a?a.nama:'';
+  $('uKat').value=a?a.kat:KAT[0]?.id||'ALL';$('uPass').value='';$('uAktif').value=a&&!a.aktif?'0':'1';msg('uMsg','');
+}
+async function loadUsers(){
+  uForm();
+  try{uData=await api('adminGetAccounts',token);
+    $('uList').innerHTML='<table><tr><th>Username</th><th>Nama</th><th>Bidang</th><th>Status</th><th></th></tr>'+
+      uData.map((a,i)=>`<tr><td>${esc(a.username)}${a.superadmin?' (superadmin)':''}</td><td>${esc(a.nama)}</td><td>${esc(a.kat)}</td><td>${a.aktif?'Aktif':'Nonaktif'}</td><td><button class="s sm" onclick="editU(${i})">Edit</button></td></tr>`).join('')+'</table>';
+  }catch(e){if(/SESSION/.test(e.message||''))logout(true);else $('uList').textContent=e.message}
+}
+window.editU=i=>uForm(uData[i]);
+$('uBatal').onclick=()=>uForm();
+$('uSave').onclick=async()=>{
+  $('uSave').disabled=true;
+  try{await api('adminSaveAccount',token,{baru:uBaru,username:$('uUser').value,nama:$('uNama').value,kat:$('uKat').value,password:$('uPass').value,aktif:$('uAktif').value==='1'});
+    await loadUsers();toast('Akun tersimpan.')}
+  catch(e){if(/SESSION/.test(e.message||''))logout(true);else err('uMsg',e)}
+  finally{$('uSave').disabled=false}
+};
+
 /* ----- Akun ----- */
 $('btnPw').onclick=async()=>{
   try{token=(await api('adminChangePassword',token,$('po').value,$('pn').value)).token;$('po').value=$('pn').value='';msg('m5','Password berhasil diubah.','ok')}
   catch(e){err('m5',e)}
 };
 </script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="/fitur.js"></script>
 </body>
 </html>

@@ -81,7 +81,7 @@ test('password: scrypt, hash lama Apps Script tetap diterima', () => {
 
 test('token sesi: valid, dirusak, kedaluwarsa', () => {
   const t = makeToken('admin');
-  assert.equal(readToken(t), 'admin');
+  assert.equal(readToken(t).u, 'admin');
   const [b, s] = t.split('.');
   const palsu = Buffer.from(JSON.stringify({ u: 'admin', exp: 9999999999 })).toString('base64url');
   assert.throws(() => readToken(palsu + '.' + s), SessionError);
